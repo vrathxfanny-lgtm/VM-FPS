@@ -17,7 +17,7 @@ jobs:
           ls -la
           ZIP=$(find . -maxdepth 2 -iname "*.zip" | head -1)
           echo "zip ketemu: $ZIP"
-          if [ -n "$ZIP" ]; then unzip -oq "$ZIP"; fi
+          if [ -n "$ZIP" ]; then unzip -oq "$ZIP" -x ".github/*"; fi
           if [ ! -f settings.gradle ]; then
             S=$(find . -name settings.gradle -not -path "./.git/*" | head -1)
             if [ -z "$S" ]; then
@@ -37,12 +37,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 34
+      - name: Setujui lisensi Android SDK (SDK sudah bawaan runner)
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          ls "$ANDROID_HOME/platforms" || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
