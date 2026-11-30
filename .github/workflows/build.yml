@@ -9,26 +9,47 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Ekstrak zip project
         run: |
-          unzip -oq MultiGame-project.zip
+          echo "=== isi repo ==="
           ls -la
+          ZIP=$(find . -maxdepth 2 -iname "*.zip" | head -1)
+          echo "zip ketemu: $ZIP"
+          if [ -n "$ZIP" ]; then unzip -oq "$ZIP"; fi
+          if [ ! -f settings.gradle ]; then
+            S=$(find . -name settings.gradle -not -path "./.git/*" | head -1)
+            if [ -z "$S" ]; then
+              echo "ERROR: settings.gradle tidak ketemu. Zip belum ke-upload atau isinya salah."
+              exit 1
+            fi
+            D=$(dirname "$S")
+            echo "project ada di: $D"
+            cp -a "$D"/. .
+          fi
+          echo "=== setelah ekstrak ==="
+          ls -la
+          ls app
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
 
       - uses: android-actions/setup-android@v3
 
-      - uses: gradle/actions/setup-gradle@v3
+      - name: Install Android SDK 34
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.5
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
